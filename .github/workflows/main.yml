@@ -1,0 +1,35 @@
+name: Build PS4 KBM Auto-Switcher Payload (.bin)
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build-payload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc binutils make git ca-certificates
+
+      - name: Clone and build ps4-payload-sdk (libPS4)
+        run: |
+          git clone --depth=1 https://github.com/Scene-Collective/ps4-payload-sdk.git /tmp/ps4-payload-sdk
+          make -C /tmp/ps4-payload-sdk/libPS4
+
+      - name: Compile kbm_auto_switcher.bin
+        env:
+          PS4SDK: /tmp/ps4-payload-sdk
+        run: |
+          make
+
+      - name: Upload kbm_auto_switcher.bin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kbm_auto_switcher-bin
+          path: kbm_auto_switcher.bin
+          if-no-files-found: error
